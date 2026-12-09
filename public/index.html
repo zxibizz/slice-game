@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en" class="loading">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#152245">
+<meta name="description" content="">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Swish">
+<title>Swish</title>
+<link rel="manifest" href="manifest.webmanifest">
+<script>if (navigator.standalone === true) document.documentElement.classList.add('pwa');   // before the first paint: see kit/shell.js</script>
+<link rel="icon" href="icons/favicon-64.png" sizes="64x64">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="kit/ui.css">
+<style>
+  /* the game's colours and its own screens; the shell's rules are in kit/ui.css */
+  :root { --bg: #152245; --glass: rgba(255, 250, 244, .95); --ink: #1f2440; --cta: #ffcf3f; --cta-edge: #c98d00; --accent: #ff5a6e; }
+  /* buttons and pills over the game: deep blue glass */
+  .hud .ib.solid, .hud .pill, #home .ib.solid:not(.upd), #home .pill {
+    background: linear-gradient(rgba(48, 84, 140, .82), rgba(20, 34, 78, .86)); color: #fff4dc;
+    box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .22), inset 0 3px 0 rgba(255, 255, 255, .08), 0 3px 0 rgba(0, 0, 0, .3), 0 6px 14px rgba(0, 0, 0, .25); }
+  .crown { color: #ffd65a; }
+  #home h1 { margin: 6vh 0 0; font-size: clamp(44px, min(17vw, 15vh), 110px); white-space: nowrap; font-weight: 900; letter-spacing: -.01em; color: #fff;
+    text-shadow: 0 .05em 0 #ffe08a, 0 .1em 0 #ff7a3a, 0 .15em 0 #b3204a, 0 .22em .35em rgba(5, 0, 30, .6); transform: rotate(-4deg); }
+  #home .row { margin-top: 16px; }
+  #home .cta { margin: auto auto 18px; translate: 0 8vh; }
+  #home .calm { translate: 0 8vh; display: inline-flex; align-items: center; gap: 8px; height: 50px; padding: 0 22px 0 16px; border-radius: 25px; font-size: 20px; font-weight: 800; }
+  #home .calm svg { font-size: 26px; color: #8fe07a; }
+  #home .under { margin: auto 0 4vh; }
+  @media (max-height: 520px) { #home h1 { margin-top: 1vh; } #home .cta, #home .calm { translate: none; } #home .cta { margin-top: 8px; } }
+  .hud { justify-content: space-between; align-items: flex-start; }
+  .score { position: absolute; left: 50%; translate: -50% 0; top: 2px; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+  .score b { font-size: clamp(50px, 14vw, 80px); font-weight: 900; line-height: 1; color: #fff; text-shadow: 0 3px 0 rgba(20, 10, 60, .45), 0 6px 18px rgba(5, 0, 30, .35); }
+  .score b.bump { animation: sl-bump .2s ease-out; }
+  @keyframes sl-bump { 40% { scale: 1.16; } }
+  .score .best { display: inline-flex; align-items: center; gap: 4px; font-size: 17px; font-weight: 800; color: rgba(255, 244, 220, .85); }
+  .lives { display: flex; gap: 2px; padding: 6px 4px; }
+  .lives svg { font-size: 34px; color: rgba(255, 255, 255, .28); filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .3)); transition: color .2s, scale .2s; }
+  .lives svg.on { color: #ff3b4a; scale: 1.15; }
+  body.calm .lives, body.calm .score .best { visibility: hidden; }
+  /* the end of a run */
+  #over .card { gap: 4px; }
+  .big { font-size: 76px; font-weight: 900; line-height: 1; color: var(--ink); }
+  .bestrow { display: flex; align-items: center; gap: 6px; font-size: 22px; font-weight: 800; color: rgba(31, 36, 64, .7); }
+  .bestrow .crown { color: #f5b400; font-size: 24px; }
+  .newrec { display: inline-flex; align-items: center; gap: 6px; padding: 4px 14px; border-radius: 99px; font-weight: 900; font-size: 18px;
+    background: linear-gradient(#ffe27a, #ffbf1f); color: #5a3a00; box-shadow: 0 3px 0 #c98a00; animation: sl-pop .5s cubic-bezier(.2, 1.7, .4, 1) both .2s; }
+  @keyframes sl-pop { from { transform: scale(.2) rotate(-12deg); opacity: 0; } }
+</style>
+</head>
+<body>
+<div class="hud" id="hud" hidden>
+  <button class="ib solid" id="btnPause" data-t-aria="kit.pause"><svg><use href="#i-pause"/></svg></button>
+  <div class="score num"><b id="score" data-t-aria="a11y.score">0</b><span class="best" data-t-aria="a11y.best"><svg class="crown"><use href="#i-crown"/></svg><span id="hudBest">0</span></span></div>
+  <span class="lives" id="lives" data-t-aria="a11y.misses"></span>
+</div>
+
+<main id="home" class="screen" hidden>
+  <div class="bar">
+    <span><a class="ib solid" id="btnHub" href="../" data-t-aria="hub" hidden><svg><use href="#i-back"/></svg></a></span>
+    <span class="tools">
+      <button class="ib solid upd" id="btnUpdate" data-t-aria="kit.update" hidden><svg><use href="#i-update"/></svg></button>
+      <button class="ib solid" id="btnLang" data-t-aria="lang.title"><svg><use href="#i-globe"/></svg></button>
+      <button class="ib solid" id="btnSet" data-t-aria="kit.settings"><svg><use href="#i-gear"/></svg></button>
+    </span>
+  </div>
+  <h1 data-t="app.name">Swish</h1>
+  <div class="row">
+    <span class="pill num" data-t-aria="a11y.best"><svg class="crown"><use href="#i-crown"/></svg><span id="bestN">0</span></span>
+  </div>
+  <button class="cta" id="btnPlay" data-t-aria="kit.play"><svg><use href="#i-play"/></svg></button>
+  <button class="pill calm" id="btnCalm"><svg><use href="#i-leaf"/></svg><span data-t="calm">Calm</span></button>
+  <div class="row under"></div>
+</main>
+
+<section id="pause" class="screen tint" hidden>
+  <div class="card" role="dialog" aria-modal="true">
+    <button class="cta" id="btnResume" data-t-aria="kit.resume"><svg><use href="#i-play"/></svg></button>
+    <div class="acts">
+      <button class="ob" id="btnHome" data-t-aria="kit.home"><svg><use href="#i-home"/></svg></button>
+      <button class="ob" id="btnAgain" data-t-aria="kit.startOver"><svg><use href="#i-again"/></svg></button>
+      <button class="ob" id="btnPauseSet" data-t-aria="kit.settings"><svg><use href="#i-gear"/></svg></button>
+    </div>
+  </div>
+</section>
+
+<section id="over" class="screen tint" hidden>
+  <div class="card" role="dialog" aria-modal="true">
+    <span class="newrec" id="newRec" hidden><svg><use href="#i-crown"/></svg><span data-t="record">New record!</span></span>
+    <div class="big num" id="overScore" data-t-aria="a11y.score">0</div>
+    <div class="bestrow num" data-t-aria="a11y.best"><svg class="crown"><use href="#i-crown"/></svg><span id="overBest">0</span></div>
+    <button class="cta" id="btnRetry" data-t-aria="kit.startOver"><svg><use href="#i-again"/></svg></button>
+    <div class="acts">
+      <button class="ob" id="btnOverHome" data-t-aria="kit.home"><svg><use href="#i-home"/></svg></button>
+    </div>
+  </div>
+</section>
+<script type="module" src="client.js"></script>
+</body>
+</html>
