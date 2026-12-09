@@ -685,7 +685,7 @@ export function createView() {
   };
 
   // the blade's trail: a ribbon along the last moments of the finger, thick at the finger, thin at the tail
-  const TRAIL = 0.13;
+  const TRAIL = 0.16;
   const pts = [];
   function drawTrail(ctx, time, X, Y, S) {
     const tr = v.trail;
