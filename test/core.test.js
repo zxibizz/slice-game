@@ -25,6 +25,25 @@ test('a throw rises from below the field, tops out inside it and comes back down
   }
 });
 
+test('late, big waves and bunches too stay inside the width', () => {
+  let n = 0, clusters = 0;
+  for (let s = 1; s <= 60; s++) {
+    const g = new Game(s, { w: W, h: H });
+    g.t = 100;
+    for (let k = 0; k < 6; k++) {
+      g.queue.length = 0;
+      g.wave();
+      const xs = g.queue.filter((q) => !q.bomb);
+      if (xs.length >= 3 && Math.abs(xs[1].at - xs[0].at - 0.06) < 1e-9) clusters++;
+      for (const q of g.queue) {
+        n++;
+        assert.ok(q.x0 >= 0.1 * W - 1e-9 && q.x0 <= 0.9 * W + 1e-9 && q.x1 >= 0.1 * W - 1e-9 && q.x1 <= 0.9 * W + 1e-9, `seed ${s}: ${q.x0}→${q.x1}`);
+      }
+    }
+  }
+  assert.ok(n > 500 && clusters > 10, `${n} throws, ${clusters} bunches`);
+});
+
 test('the blade cuts what it crosses, once, into two halves flying apart, and scores 1', () => {
   const g = new Game(1, { w: W, h: H });
   still(g);
@@ -47,6 +66,19 @@ test('a blade must move fast enough, and a touch of the edge is enough', () => {
   g.strokeStart();
   assert.equal(g.blade(0.3, 1, 0.7, 1, 0.4 / (MIN_SPEED * 0.8)), 0, 'too slow');
   assert.equal(g.blade(0.3, 1 + f.r * 1.05, 0.7, 1 + f.r * 1.05, 0.05), 1, 'the edge');
+});
+
+test('a swipe through a fruit and then a bomb cuts the fruit; through the bomb first, not', () => {
+  const g = new Game(1, { w: W, h: H });
+  still(g);
+  put(g, 'bomb', 0.7, 1, true); put(g, 'apple', 0.3, 1);
+  assert.equal(swipe(g, 1, 0, 1), 1);
+  assert.ok(g.over && g.score === 1);
+  const h = new Game(1, { w: W, h: H });
+  still(h);
+  put(h, 'apple', 0.3, 1); put(h, 'bomb', 0.7, 1, true);
+  assert.equal(swipe(h, 1, 1, 0), 0);
+  assert.ok(h.over && h.score === 0);
 });
 
 test('a combo: COMBO_MIN or more in one stroke give that many more points; fewer give none', () => {
@@ -118,6 +150,7 @@ test('a gentle start: slow time, one fruit at a time, no bombs for the first sec
   for (let i = 0; i < 200; i++) assert.equal(waveSize(3, rand), 1);
   assert.equal(bombChance(BOMB_AFTER - 1, 100), 0);
   assert.equal(bombChance(100, 0), 0, 'and not before a few fruit are cut');
+  let seen = 0;
   for (let s = 1; s <= 20; s++) {
     const g = new Game(s, { w: W, h: H });
     let firstBomb = null;
@@ -128,7 +161,9 @@ test('a gentle start: slow time, one fruit at a time, no bombs for the first sec
       for (const f of g.things) if (!f.bomb && f.vy < 0 && f.y < 0.3) swipe(g, f.y, f.x - 0.2, f.x + 0.2);   // (keeps the run alive)
     }
     assert.ok(firstBomb === null || firstBomb >= BOMB_AFTER, `seed ${s}: a bomb at ${firstBomb}`);
+    if (firstBomb !== null) seen++;
   }
+  assert.ok(seen >= 10, `bombs do come later in a classic run (${seen} of 20 runs by a minute)`);
 });
 
 test('a miss is taken back for every 30 fruit cut', () => {
@@ -171,6 +206,10 @@ test('the field may change size mid-run (the phone turned)', () => {
   const g = new Game(2, { w: W, h: H });
   for (let i = 0; i < 300; i++) g.advance(1 / 60);
   g.resize(2.4, 1.7);
-  for (let i = 0; i < 600; i++) g.advance(1 / 60);
-  assert.ok(Number.isFinite(g.score));
+  let top = 0, hi = 0;
+  for (let i = 0; i < 600; i++) {
+    g.advance(1 / 60);
+    for (const f of g.things) { assert.ok(Number.isFinite(f.x) && Number.isFinite(f.y)); if (f.born > 6) { top = Math.max(top, f.y); hi = Math.max(hi, f.x); } }
+  }
+  assert.ok(top > 0.5 && top < 1.7 && hi > 1.2, `new throws use the new field: top ${top}, right ${hi}`);
 });

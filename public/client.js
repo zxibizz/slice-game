@@ -3,7 +3,8 @@
 //
 // One finger: the blade is wherever it goes while it touches the field. Every move (all the coalesced points of a
 // pointer move, not one a frame: a quick swipe on a 120 Hz screen gives several) is a blade segment for the rules and
-// a point of the trail. Only the first finger on the field is the blade; a second one is ignored.
+// a point of the trail. One finger is the blade: a new touch takes over from one still held (whose lift may have been
+// lost with a canvas made anew).
 // Two ways to play: the classic run (misses and bombs end it, the record is kept) and the calm one for a small child
 // (no bombs, nothing lost, gentle all the way; it goes on until the pause). A run is short: leaving the page pauses it.
 import { IN_HUB } from './lang.js';   // first: it puts the words into the page
@@ -80,8 +81,8 @@ function events(g, sound) {
   view.onEvents(g, g.events, time, word);
   if (sound) for (const e of g.events) {
     switch (e.type) {
-      case 'cut': sfx.cut(e.kind, e.r, e.n, (e.x / g.w - 0.5) * 0.6); hinting = false; break;
-      case 'combo': sfx.combo(e.n); break;
+      case 'cut': sfx.cut(e.kind, e.r, e.n, (e.x / g.w - 0.5) * 0.6); hinting = false; keepBest(g); break;
+      case 'combo': sfx.combo(e.n); keepBest(g); break;
       case 'throw': sfx.toss(e.n, e.bombs); break;
       case 'miss': sfx.miss(); break;
       case 'drop': sfx.drop(); break;
@@ -93,12 +94,20 @@ function events(g, sound) {
   }
   g.events.length = 0;
 }
+// the record as it goes (saved on the way out too: an app killed in the pause keeps it)
+let savedAt = 0;
+function keepBest(g) {
+  if (g.calm || g.score <= progress.best) return;
+  progress.best = g.score;
+  if (time - savedAt > 1) { saveProgress(); savedAt = time; }
+}
 // the home screen's demo: the bot slices away, round and round
 function demoGame() {
   if (!demo || (demo.over && time - demoEnd > 2)) {
     const f = view.field();
     demo = new Game(11 + Math.floor(time * 7), { mode: 'calm', ...f });
     demoDrive = botDriver(makeBot({ skill: 0.9, react: 0.35, rest: 0.25, seed: 5 + Math.floor(time) }));
+    demoGame.t0 = time;
   }
   return demo;
 }
@@ -122,12 +131,12 @@ loop((dt, now) => {
     if (mode === 'over' && time - overAt > OVER_CARD && $('over').hidden) showOver();
   } else if (mode === 'home') {
     const d = demoGame();
-    if (time - (demoGame.t0 ??= time) > 50) { d.end('misses'); demoGame.t0 = null; demoEnd = time; }   // a fresh demo now and then
+    if (!d.over && time - demoGame.t0 > 50) { d.end('misses'); demoEnd = time; }   // a fresh demo now and then
     botFinger(demoDrive, d, dt);
     d.advance(dt);
     events(d, false);
   }
-  if (mode === 'pause' && !view.busy(time) && !perf && !fresh) return;   // nothing moves
+  if (mode === 'pause' && !perf && !fresh) return;   // nothing moves: the last frame stays under the pause (redrawn after a resize)
   const g = mode === 'home' ? demo : game;
   if (!g) return;
   fresh = false;
@@ -143,7 +152,9 @@ loop((dt, now) => {
 let finger = null;   // { id, x, y, at, swishAt, run }
 function fingerAt(e) { return view.toWorld(e.clientX, e.clientY); }
 document.addEventListener('pointerdown', (e) => {
-  if (mode !== 'play' || e.target !== c.cv || finger || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  if (mode !== 'play' || e.target !== c.cv || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  // a new touch is the blade: one still held is let go (its lift may have been lost with a canvas made anew)
+  if (finger) { view.lift(); game.strokeEnd(); }
   const p = fingerAt(e);
   finger = { id: e.pointerId, x: p.x, y: p.y, at: e.timeStamp / 1000, swishAt: -1, run: 0 };
   game.strokeStart();
@@ -154,9 +165,9 @@ document.addEventListener('pointermove', (e) => {
   if (mode !== 'play') { finger = null; return; }
   const list = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
   for (const ev of list.length ? list : [e]) {
-    const p = fingerAt(ev), at = ev.timeStamp / 1000, dt = Math.max(0.001, at - finger.at);
+    // (dt at most 0.05 s: after the finger stood still with no events, a flick is timed from about now)
+    const p = fingerAt(ev), at = ev.timeStamp / 1000, dt = Math.min(0.05, Math.max(0.001, at - finger.at));
     const d = Math.hypot(p.x - finger.x, p.y - finger.y);
-    if (d < 0.002) continue;
     game.blade(finger.x, finger.y, p.x, p.y, dt);
     const speed = d / dt;
     finger.run = speed > 1.6 ? finger.run + d : 0;
@@ -191,6 +202,7 @@ function show(id) { for (const s of screens) $(s).hidden = s !== id; $('hud').hi
 function showHome() {
   mode = 'home';
   finger = null;
+  demo = null;   // a fresh demo (the old one stood still under the run)
   show('home');
   $('bestN').textContent = String(progress.best);
   view.clear();

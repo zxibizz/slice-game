@@ -323,7 +323,7 @@ function bombSprite(r) {
   gloss(ctx, r);
   // the cap and the fuse
   ctx.fillStyle = radial(ctx, -0.05 * r, -1.0 * r, 0, 0, -0.95 * r, 0.3 * r, [[0, '#d6dbe8'], [1, '#5b6378']]);
-  ctx.beginPath(); ctx.roundRect(-0.22 * r, -1.1 * r, 0.44 * r, 0.26 * r, 0.06 * r); ctx.fill();
+  ctx.beginPath(); ctx.rect(-0.22 * r, -1.1 * r, 0.44 * r, 0.26 * r); ctx.fill();   // (not roundRect: Safari 16+ only)
   ctx.strokeStyle = '#8b6a3a'; ctx.lineWidth = 0.09 * r; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(0, -1.1 * r); ctx.bezierCurveTo(0.05 * r, -1.35 * r, 0.35 * r, -1.25 * r, 0.32 * r, -1.42 * r); ctx.stroke();
   return c;
@@ -345,7 +345,7 @@ function splatSprite(col, r, seed) {
   }
   ctx.fill();
   // spikes with round tips, and drops further out
-  for (let i = 0; i < 11; i++) {
+  for (let i = 0; i < 8; i++) {
     const a = rand() * TAU, len = r * (1.2 + rand() * 0.9), w = r * (0.08 + rand() * 0.12);
     ctx.beginPath();
     ctx.moveTo(Math.cos(a + 0.25) * r * 0.7, Math.sin(a + 0.25) * r * 0.7);
@@ -380,13 +380,21 @@ function lensSprite(col, px) {
   shape.bezierCurveTo(px * 0.55, -px * 0.6, px, -px * 0.1, px, px * 0.25);
   shape.arc(0, px * 0.25, px, 0, Math.PI);
   shape.bezierCurveTo(-px, -px * 0.1, -px * 0.55, -px * 0.6, 0, -px * 1.15);
-  ctx.fillStyle = radial(ctx, 0, px * 0.2, 0, 0, px * 0.2, px * 1.1, [[0, col + '70'], [0.75, col + 'b0'], [1, col + 'e8']]);
+  // clear in the middle, the colour gathered at the rim; a dark band under the top edge and a bright crescent low
+  // inside (the light through the drop), a sharp highlight at the upper left
+  ctx.fillStyle = radial(ctx, 0, px * 0.25, 0, 0, px * 0.25, px * 1.15, [[0, col + '38'], [0.6, col + '66'], [0.9, col + 'b8'], [1, col + 'e0']]);
   ctx.fill(shape);
-  ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = Math.max(1, px * 0.06); ctx.stroke(shape);
-  ctx.fillStyle = 'rgba(255,255,255,.9)';
-  ctx.beginPath(); ctx.ellipse(-px * 0.35, -px * 0.05, px * 0.2, px * 0.12, -0.8, 0, TAU); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,.35)';
-  ctx.beginPath(); ctx.ellipse(px * 0.35, px * 0.7, px * 0.28, px * 0.1, 0.4, 0, TAU); ctx.fill();
+  ctx.save();
+  ctx.clip(shape);
+  ctx.fillStyle = radial(ctx, 0, -px * 0.55, 0, 0, -px * 0.55, px * 1.0, [[0, 'rgba(10,10,30,.32)'], [1, 'rgba(10,10,30,0)']]);
+  ctx.fillRect(-px * 1.2, -px * 1.3, px * 2.4, px * 2.7);
+  ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = px * 0.16; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(0, px * 0.22, px * 0.78, Math.PI * 0.2, Math.PI * 0.8); ctx.stroke();
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(0,0,20,.32)'; ctx.lineWidth = Math.max(1, px * 0.07); ctx.stroke(shape);
+  ctx.fillStyle = 'rgba(255,255,255,.95)';
+  ctx.beginPath(); ctx.ellipse(-px * 0.38, -px * 0.12, px * 0.2, px * 0.11, -0.9, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.arc(-px * 0.12, -px * 0.42, px * 0.06, 0, TAU); ctx.fill();
   return c;
 }
 
@@ -437,7 +445,7 @@ export function createView() {
       const r = R * FRUITS[k].r * S, J = LOOKS[k].juice;
       spr.whole[k] = wholeSprite(k, r);
       spr.half[k] = halfSprite(k, r);
-      spr.splat[k] = [0, 1, 2].map((i) => splatSprite(J + 'cc', r * 0.45, 7 + i * 101 + k.length * 13));   // half size, drawn ×2
+      spr.splat[k] = [0, 1, 2].map((i) => splatSprite(J + 'bb', r * 0.45, 7 + i * 101 + k.length * 13));   // half size, drawn ×2
       spr.drop[k] = dropSprite(J, DROP_PX);
       spr.lens[k] = lensSprite(J, Math.round(0.06 * S));
     }

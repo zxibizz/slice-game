@@ -58,7 +58,7 @@ function room(kind, max, win = 0.06) {
 export const sfx = {
   tap() { if (!play('chime1', { vol: 0.35, rate: 0.9 })) note(440, { type: 'triangle', vol: 0.12, dur: 0.1, lp: 1800 }); },
   // the blade cuts the air (once a stroke gets fast, and again on a long one)
-  swish(speed) { play(pick(['swish1', 'swish2', 'swish3']), { rate: 0.62 + Math.min(0.25, speed * 0.04) * vary(0.05), vol: 0.32, lp: 3600 }); },
+  swish(speed) { play(pick(['swish1', 'swish2', 'swish3']), { rate: (0.62 + Math.min(0.25, speed * 0.04)) * vary(0.05), vol: 0.32, lp: 3600 }); },
   // a fruit is cut: the knife, a splat (a big fruit lower and wetter), a little higher for each cut in a stroke
   cut(kind, r, n, pan) {
     if (!room('cut', 3)) return;

@@ -130,8 +130,13 @@ export class Game {
     const specs = [];
     // a cluster: three fruit in a tight bunch on one arc, now and then once the run is going (a combo to catch)
     if (n >= 3 && rand() < (this.calm ? 0.35 : 0.3)) {
-      const x0 = lo + span * (0.25 + rand() * 0.5), x1 = clamp(x0 + (rand() - 0.5) * 0.5 * w, lo, hi), top = 0.6 + rand() * 0.2;
-      for (let i = 0; i < n; i++) specs.push({ at: t + i * 0.06, x0: x0 + (i - (n - 1) / 2) * 0.11, x1: x1 + (i - (n - 1) / 2) * 0.11, top: top + (i % 2) * 0.05 });
+      // (the whole bunch inside the lanes: near an edge it moves in rather than flying off the screen)
+      const half = Math.min(((n - 1) / 2) * 0.11, span / 2), inside = (x) => clamp(x, lo + half, hi - half);
+      const x0 = inside(lo + span * (0.25 + rand() * 0.5)), x1 = inside(x0 + (rand() - 0.5) * 0.5 * w), top = 0.6 + rand() * 0.2;
+      for (let i = 0; i < n; i++) {
+        const o = n > 1 ? -half + (2 * half * i) / (n - 1) : 0;
+        specs.push({ at: t + i * 0.06, x0: x0 + o, x1: x1 + o, top: top + (i % 2) * 0.05 });
+      }
     } else {
       // spread over the width, one after another a moment apart (a big wave comes as a quick volley)
       const step = n > 3 ? 0.16 : 0.28;
@@ -230,21 +235,23 @@ export class Game {
     if (len < 1e-6 || len / Math.max(dt, 1e-3) < MIN_SPEED) return 0;
     if (!this.stroke) this.strokeStart();
     const ux = dx / len, uy = dy / len;
-    let cut = 0;
-    for (let i = 0; i < this.things.length; i++) {
-      const f = this.things[i];
-      // the nearest point of the segment to the centre
-      const k = clamp(((f.x - x0) * ux + (f.y - y0) * uy), 0, len);
+    // what the segment crosses, in the order the blade meets it: a fruit before a bomb is cut, one after it is not
+    const hits = [];
+    for (const f of this.things) {
+      if (f.bomb && this.calm) continue;
+      const k = clamp(((f.x - x0) * ux + (f.y - y0) * uy), 0, len);   // the nearest point of the segment to the centre
       const px = x0 + ux * k, py = y0 + uy * k;
-      if (Math.hypot(f.x - px, f.y - py) > f.r * (f.bomb ? 0.82 : 1.08)) continue;
+      if (Math.hypot(f.x - px, f.y - py) <= f.r * (f.bomb ? 0.82 : 1.08)) hits.push([k, f]);
+    }
+    hits.sort((a, b) => a[0] - b[0]);
+    let cut = 0;
+    for (const [, f] of hits) {
+      this.things.splice(this.things.indexOf(f), 1);
       if (f.bomb) {
-        if (this.calm) continue;
-        this.things.splice(i, 1);
         this.events.push({ type: 'bomb', x: f.x, y: f.y });
         this.end('bomb');
         return cut;
       }
-      this.things.splice(i--, 1);
       this.cutFruit(f, ux, uy);
       cut++;
     }

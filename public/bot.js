@@ -71,6 +71,7 @@ export function makeBot({ skill = 0.95, clumsy = 0.03, react = 0.3, rest = 0.15,
     path = plan(g);
     at = 0;
     if (wants.size > 200) for (const id of wants.keys()) if (!g.things.some((f) => f.id === id)) wants.delete(id);
+    if (bombsOk.size > 50) for (const id of bombsOk.keys()) if (!g.things.some((f) => f.id === id)) bombsOk.delete(id);
     return path ? { down: true, x: path[0][0], y: path[0][1] } : null;
   };
 }
