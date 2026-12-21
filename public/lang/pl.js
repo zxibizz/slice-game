@@ -7,6 +7,5 @@ export default {
   "a11y.best": "Rekord",
   "a11y.misses": "Pudła",
   "calm": "Spokojnie",
-  "combo": "Kombo",
   "record": "Nowy rekord!",
 };

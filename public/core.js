@@ -6,8 +6,9 @@
 //   same share of a second on any screen: `g` follows the field's height.
 // - Time runs slower at the start of a run (TIME0 of real time) and speeds up to full over RAMP seconds: with few
 //   fruit at a time and no bombs for the first BOMB_AFTER seconds, a child of five gets going.
-// - A blade is a segment the finger went along in one frame. It cuts what it crosses only if it moves fast enough
-//   (a finger resting where a fruit flies by does not cut it); it is generous: a touch of the edge cuts.
+// - A blade is a segment the finger went along in one frame. It cuts what it crosses as long as it really moves, slowly
+//   too: a small child leads a held finger across the screen in seconds (a finger resting where a fruit flies by does
+//   not cut it); it is generous: a touch of the edge cuts.
 // - Every cut fruit scores 1. Fruit cut in one stroke (finger down to up, or no cut for COMBO_GAP) are a combo when
 //   there are COMBO_MIN or more: n more points.
 // - Classic: a fruit that falls back out uncut is a miss; LIVES misses end the run; a bomb touched ends it at once.
@@ -30,7 +31,7 @@ export const LIVES = 3;
 export const LIFE_BACK = 30;
 export const COMBO_MIN = 3;
 export const COMBO_GAP = 0.3;      // s of game time with no cut that ends a stroke's combo
-export const MIN_SPEED = 0.7;      // units per s of real time: a slower blade does not cut
+export const MIN_SPEED = 0.2;      // units per s of real time: a slower blade does not cut
 export const APEX_T = 1.15;        // s of game time from the throw to the top of a middle-high arc
 export const TIME0 = 0.78, RAMP = 70;
 export const BOMB_AFTER = 22;      // s of game time before the first bomb (and BOMB_CUTS fruit cut)

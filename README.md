@@ -2,9 +2,9 @@
 
 Swipe to slice the fruit: no ads, works offline.
 
-A slicing game for the family. Fruit are thrown up from below the screen; a finger swiped across one cuts it in two:
-the halves fly apart, juice splashes, a stain is left on the wall behind and now and then a big drop runs down the
-glass. Three or more fruit cut in one swipe are a combo, worth that many more points. Now and then a bomb comes up
+A slicing game for the family. Fruit are thrown up from below the screen; a finger swiped across one cuts it in two.
+Everything is cut out of coloured paper, the finger cuts a slit in the backdrop, juice splashes and pales on the
+wall. Three or more fruit cut in one swipe are a combo, worth that many more points. Now and then a bomb comes up
 with them: touching it ends the run. Three fruit let fall end it too (every 30 cut take one miss back). The record is
 kept on the device.
 
@@ -16,9 +16,10 @@ no bombs and loses nothing: fruit come gently until the pause. A classic run las
 
 - `public/` — the game, served as it is (no build step):
   - `core.js` — the rules, with no browser: throws, the blade, halves, combos, misses, bombs, the pace, the calm
-    mode; `bot.js` — a player for the tests, the home screen's demo and `?bot` (`?seed=N` fixes a run);
-  - `view.js` — the drawing: fruit, halves and the bomb painted once per layout into sprites, the juice (drops,
-    stains, drops on the glass), the blade's trail, the texts; the background on its own canvas; `sounds.js` —
+    mode; `bot.js` — a player for the tests and `?bot` (`?seed=N` fixes a run);
+  - `paper.js` — the pieces of cut paper: fruit, halves, the bomb, juice, the backdrop, the waves; `view.js` — the
+    drawing: the pieces painted once per layout into sprites and moved, the blade's slit, the texts, the home screen's
+    picture; the backdrop on its own canvas; `sounds.js` —
     recorded swishes, knife cuts, splats and the bomb (`sfx/`, CC0, see `CREDITS.md`); `client.js` — screens and the
     finger;
   - `hubnav.js` — the phone's "back" inside the games hub; `lang.js` and `lang/<code>.js` — the game's words in 13 languages;

@@ -7,6 +7,5 @@ export default {
   "a11y.best": "최고 기록",
   "a11y.misses": "놓친 과일",
   "calm": "느긋하게",
-  "combo": "콤보",
   "record": "새 기록!",
 };

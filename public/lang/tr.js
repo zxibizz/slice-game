@@ -7,6 +7,5 @@ export default {
   "a11y.best": "Rekor",
   "a11y.misses": "Kaçanlar",
   "calm": "Sakin",
-  "combo": "Kombo",
   "record": "Yeni rekor!",
 };

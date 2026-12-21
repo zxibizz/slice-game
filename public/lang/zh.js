@@ -7,6 +7,5 @@ export default {
   "a11y.best": "最高分",
   "a11y.misses": "漏掉",
   "calm": "轻松",
-  "combo": "连击",
   "record": "新纪录！",
 };

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#152245">
+<meta name="theme-color" content="#bfe3df">
 <meta name="description" content="">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -17,38 +17,48 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="kit/ui.css">
 <style>
-  /* the game's colours and its own screens; the shell's rules are in kit/ui.css */
-  :root { --bg: #152245; --glass: rgba(255, 250, 244, .95); --ink: #1f2440; --cta: #ffcf3f; --cta-edge: #c98d00; --accent: #ff5a6e; }
-  /* buttons and pills over the game: deep blue glass */
-  .hud .ib.solid, .hud .pill, #home .ib.solid:not(.upd), #home .pill {
-    background: linear-gradient(rgba(48, 84, 140, .82), rgba(20, 34, 78, .86)); color: #fff4dc;
-    box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .22), inset 0 3px 0 rgba(255, 255, 255, .08), 0 3px 0 rgba(0, 0, 0, .3), 0 6px 14px rgba(0, 0, 0, .25); }
-  .crown { color: #ffd65a; }
-  #home h1 { margin: 6vh 0 0; font-size: clamp(44px, min(17vw, 15vh), 110px); white-space: nowrap; font-weight: 900; letter-spacing: -.01em; color: #fff;
-    text-shadow: 0 .05em 0 #ffe08a, 0 .1em 0 #ff7a3a, 0 .15em 0 #b3204a, 0 .22em .35em rgba(5, 0, 30, .6); transform: rotate(-4deg); }
-  #home .row { margin-top: 16px; }
-  #home .cta { margin: auto auto 18px; translate: 0 8vh; }
-  #home .calm { translate: 0 8vh; display: inline-flex; align-items: center; gap: 8px; height: 50px; padding: 0 22px 0 16px; border-radius: 25px; font-size: 20px; font-weight: 800; }
-  #home .calm svg { font-size: 26px; color: #8fe07a; }
-  #home .under { margin: auto 0 4vh; }
-  @media (max-height: 520px) { #home h1 { margin-top: 1vh; } #home .cta, #home .calm { translate: none; } #home .cta { margin-top: 8px; } }
+  /* the game's colours and its own screens, all of cut paper; the shell's rules are in kit/ui.css */
+  :root { --bg: #bfe3df; --glass: rgba(255, 253, 246, .97); --ink: #1f3440; --cta: #ffc52e; --cta-ink: #1f3440; --cta-edge: #d99a12; --accent: #e2404b;
+    --lift: 0 2px 0 rgba(22, 48, 58, .14), 2px 6px 12px rgba(22, 48, 58, .26); }
+  /* touches go through the canvases to the page: a canvas is made anew on a new size, even under a finger (client.js) */
+  canvas { pointer-events: none; }
+  .hud .ib.solid, .hud .pill, #home .ib.solid:not(.upd), #home .pill { background: #fffaf0; color: var(--ink); box-shadow: var(--lift); }
+  .crown { color: #f7b52c; }
+  #home h1 { position: relative; margin: 4vh 0 0; font-size: clamp(40px, min(calc(94vw / var(--n, 5)), 14vh), 112px); line-height: 1.25; white-space: nowrap; font-weight: 900; text-shadow: none; }
+  #home h1 > span { display: block; filter: drop-shadow(.03em .07em .05em rgba(22, 48, 58, .42)); }
+  #home h1 > span > span { display: block; padding: 0 .08em; }
+  #home h1 .up { translate: -.03em -.02em; }
+  #home h1 .up > span { clip-path: polygon(-5% -20%, 105% -20%, 105% 46%, -5% 64%); }
+  #home h1 .low { position: absolute; inset: 0; translate: .03em .035em; }
+  #home h1 .low > span { clip-path: polygon(-5% 64%, 105% 46%, 105% 120%, -5% 120%); }
+  #home h1 i { display: inline-block; font-style: normal; color: #dd3b46; }
+  #home h1 i:nth-child(4n+2) { color: #f5842b; } #home h1 i:nth-child(4n+3) { color: #2f8f5b; } #home h1 i:nth-child(4n) { color: #7a4aa0; }
+  #home h1 i:nth-child(even) { translate: 0 .04em; }
+  #home .row { margin-top: 6px; }
+  #room { flex: 1; align-self: stretch; min-height: 0; margin: 8px 0; }
+  #home .cta { margin: 0 auto 18px; }
+  #home .calm { display: inline-flex; align-items: center; gap: 8px; height: 50px; padding: 0 22px 0 16px; border-radius: 25px; font-size: 20px; font-weight: 800; }
+  #home .calm svg { font-size: 26px; color: #3f9a4f; }
+  #home .under { margin: 0 0 max(12vh, 88px); }
+  @media (max-height: 520px) { #home h1 { margin-top: -40px; } #home .cta { margin-bottom: 10px; } #home .under { margin-bottom: 1vh; } }
   .hud { justify-content: space-between; align-items: flex-start; }
   .score { position: absolute; left: 50%; translate: -50% 0; top: 2px; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
-  .score b { font-size: clamp(50px, 14vw, 80px); font-weight: 900; line-height: 1; color: #fff; text-shadow: 0 3px 0 rgba(20, 10, 60, .45), 0 6px 18px rgba(5, 0, 30, .35); }
+  .score b { font-size: clamp(50px, 14vw, 80px); font-weight: 900; line-height: 1; color: var(--ink); }
   .score b.bump { animation: sl-bump .2s ease-out; }
   @keyframes sl-bump { 40% { scale: 1.16; } }
-  .score .best { display: inline-flex; align-items: center; gap: 4px; font-size: 17px; font-weight: 800; color: rgba(255, 244, 220, .85); }
+  .score .best { display: inline-flex; align-items: center; gap: 4px; font-size: 17px; font-weight: 800; color: var(--ink); }
   .lives { display: flex; gap: 2px; padding: 6px 4px; }
-  .lives svg { font-size: 34px; color: rgba(255, 255, 255, .28); filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .3)); transition: color .2s, scale .2s; }
-  .lives svg.on { color: #ff3b4a; scale: 1.15; }
+  .lives svg { font-size: 34px; color: #8cc3bf; transition: color .2s, scale .2s; }
+  .lives svg.on { color: #e2404b; scale: 1.15; filter: drop-shadow(1px 3px 1px rgba(22, 48, 58, .35)); }
   body.calm .lives, body.calm .score .best { visibility: hidden; }
+  .screen.tint { background: rgba(22, 60, 70, .34); }
   /* the end of a run */
   #over .card { gap: 4px; }
   .big { font-size: 76px; font-weight: 900; line-height: 1; color: var(--ink); }
-  .bestrow { display: flex; align-items: center; gap: 6px; font-size: 22px; font-weight: 800; color: rgba(31, 36, 64, .7); }
-  .bestrow .crown { color: #f5b400; font-size: 24px; }
+  .bestrow { display: flex; align-items: center; gap: 6px; font-size: 22px; font-weight: 800; color: rgba(31, 52, 64, .75); }
+  .bestrow .crown { font-size: 24px; }
   .newrec { display: inline-flex; align-items: center; gap: 6px; padding: 4px 14px; border-radius: 99px; font-weight: 900; font-size: 18px;
-    background: linear-gradient(#ffe27a, #ffbf1f); color: #5a3a00; box-shadow: 0 3px 0 #c98a00; animation: sl-pop .5s cubic-bezier(.2, 1.7, .4, 1) both .2s; }
+    background: #ffd23f; color: var(--ink); box-shadow: var(--lift); animation: sl-pop .5s cubic-bezier(.2, 1.7, .4, 1) both .2s; }
   @keyframes sl-pop { from { transform: scale(.2) rotate(-12deg); opacity: 0; } }
 </style>
 </head>
@@ -72,6 +82,7 @@
   <div class="row">
     <span class="pill num" data-t-aria="a11y.best"><svg class="crown"><use href="#i-crown"/></svg><span id="bestN">0</span></span>
   </div>
+  <div id="room"></div>
   <button class="cta" id="btnPlay" data-t-aria="kit.play"><svg><use href="#i-play"/></svg></button>
   <button class="pill calm" id="btnCalm"><svg><use href="#i-leaf"/></svg><span data-t="calm">Calm</span></button>
   <div class="row under"></div>

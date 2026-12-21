@@ -1,8 +1,9 @@
 """The game in Chromium: pwpy e2e/play.py [game-kit checkout]
 
-- the home screen with the bot's demo behind it; play starts a classic run with the swipe hint (a first visit);
+- the home screen with its picture; play starts a classic run with the swipe hint (a first visit);
 - a swipe of a finger across a fruit cuts it in the swipe itself (before the finger lifts): halves, juice, stains,
-  a point; a slow drag does not cut; a swipe through three is a combo; a touch on the pause button cuts nothing;
+  a point; a slow drag cuts too, a trembling finger does not; a swipe through three is a combo; a touch on the pause button cuts nothing;
+- a held finger never goes dead: after a pause, after a second finger, with the canvas made anew under it;
 - a fruit let fall is a miss (a red cross in the top bar); a bomb touched ends the run: the card with the points and
   the record comes up, the record is saved; again starts a new run;
 - calm: no crosses and no record in the bar, fruit fall out with nothing lost;
@@ -42,7 +43,7 @@ def main():
         page.wait_for_selector('#home:not([hidden])')
         page.wait_for_timeout(3500)
         page.screenshot(path=str(OUT / 'home.png'))
-        c.ok(page.evaluate('__slice.mode') == 'home' and page.evaluate('__slice.demo.score') > 0, 'the home screen, the demo slicing behind it')
+        c.ok(page.evaluate('__slice.mode') == 'home' and page.evaluate('!!__slice.view.hero'), 'the home screen with its picture')
         page.click('#btnPlay')
         page.wait_for_function('__slice.mode === "play"')
         c.ok(page.evaluate('__slice.game.mode') == 'classic' and page.evaluate('__slice.game.score') == 0, 'play: a classic run')
@@ -78,10 +79,36 @@ def main():
         touch('touchEnd')
         page.wait_for_timeout(150)
         c.ok(page.evaluate('__slice.view.fx.splats.length') >= 1 and page.evaluate('__slice.view.fx.drops.length') > 5, 'juice: drops in the air and a stain on the wall')
-        # a slow drag does not cut
+        # a slow drag cuts too; a finger trembling in place under a fruit does not
+        page.evaluate(STAGE, [['lemon', 0.5, 1.2]])
+        x, y = page.evaluate(PX, [0.5, 1.2])
+        touch('touchStart', x, y)
+        for i in range(30):
+            page.wait_for_timeout(15)
+            touch('touchMove', x + i % 2, y)
+        touch('touchEnd')
+        c.ok(page.evaluate('__slice.game.score') == 1, 'a finger held in place cuts nothing')
         page.evaluate(STAGE, [['apple', 0.5, 1.2]])
         swipe([0.3, 1.2], [0.7, 1.2], steps=20, gap=60)
-        c.ok(page.evaluate('__slice.game.score') == 1, 'a slow drag across a fruit does not cut it')
+        c.ok(page.evaluate('__slice.game.score') == 2, 'a slow drag across a fruit cuts it')
+        # a held finger stays the blade whatever comes between (the touch goes on: no new touchstart)
+        page.evaluate('__slice.game.score = 1')
+        held = '''(what) => { const at = (type, id, x, y) => document.body.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', clientX: x, clientY: y, buttons: type === 'pointerup' ? 0 : 1, bubbles: true }));
+          const g = __slice.game, L = __slice.view.L, px = (x) => x * L.S / L.u, y = (L.H - 1.2 * L.S) / L.u, wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+          return (async () => {
+            at('pointerdown', 21, px(0.1), y); at('pointermove', 21, px(0.12), y);
+            if (what === 'pause') { __slice.pause(); at('pointermove', 21, px(0.1), y); await wait(50); document.getElementById('btnResume').click(); }
+            if (what === 'second') { at('pointerdown', 22, px(0.5), y + 300); await wait(30); at('pointerup', 22, px(0.5), y + 300); }
+            if (what === 'palm') { at('pointerdown', 22, px(0.5), y + 300); await wait(200); }
+            if (what === 'canvas') { dispatchEvent(new Event('resize')); await wait(50); }
+            const was = g.score;
+            for (let i = 0; i <= 20; i++) { at('pointermove', 21, px(0.1 + i * 0.04), y); await wait(10); }
+            at('pointerup', 21, px(0.9), y); at('pointerup', 22, px(0.5), y + 300);
+            return g.score - was; })(); }'''
+        for what in ['pause', 'second', 'palm', 'canvas']:
+            page.evaluate(STAGE, [['apple', 0.5, 1.2]])
+            c.ok(page.evaluate(held, what) == 1, f'a held finger still cuts: {what}')
+        page.evaluate('__slice.game.score = 1')
         # three in one swipe: a combo
         page.evaluate(STAGE, [['kiwi', 0.25, 1.0], ['plum', 0.5, 1.02], ['lemon', 0.75, 0.98]])
         swipe([0.05, 1.0], [0.95, 1.0], steps=10)

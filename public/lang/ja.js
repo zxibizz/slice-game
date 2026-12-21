@@ -7,6 +7,5 @@ export default {
   "a11y.best": "ベスト",
   "a11y.misses": "ミス",
   "calm": "のんびり",
-  "combo": "コンボ",
   "record": "新記録！",
 };

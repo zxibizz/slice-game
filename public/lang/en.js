@@ -8,6 +8,5 @@ export default {
   "a11y.best": "Record",
   "a11y.misses": "Misses",
   "calm": "Calm",
-  "combo": "Combo",
   "record": "New record!",
 };
