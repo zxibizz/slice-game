@@ -24,12 +24,12 @@
   canvas { pointer-events: none; }
   .hud .ib.solid, .hud .pill, #home .ib.solid:not(.upd), #home .pill { background: #fffaf0; color: var(--ink); box-shadow: var(--lift); }
   .crown { color: #f7b52c; }
-  #home h1 { position: relative; margin: 4vh 0 0; font-size: clamp(40px, min(calc(94vw / var(--n, 5)), 14vh), 112px); line-height: 1.25; white-space: nowrap; font-weight: 900; text-shadow: none; }
+  #home h1 { position: relative; margin: 4vh 0 0; padding: 0 .08em; font-size: clamp(40px, min(calc(94vw / var(--n, 5)), 14vh), 112px); line-height: 1.25; white-space: nowrap; font-weight: 900; text-shadow: none; }
   #home h1 > span { display: block; filter: drop-shadow(.03em .07em .05em rgba(22, 48, 58, .42)); }
   #home h1 > span > span { display: block; padding: 0 .08em; }
   #home h1 .up { translate: -.03em -.02em; }
   #home h1 .up > span { clip-path: polygon(-5% -20%, 105% -20%, 105% 46%, -5% 64%); }
-  #home h1 .low { position: absolute; inset: 0; translate: .03em .035em; }
+  #home h1 .low { position: absolute; inset: 0 .08em; translate: .03em .035em; }
   #home h1 .low > span { clip-path: polygon(-5% 64%, 105% 46%, 105% 120%, -5% 120%); }
   #home h1 i { display: inline-block; font-style: normal; color: #dd3b46; }
   #home h1 i:nth-child(4n+2) { color: #f5842b; } #home h1 i:nth-child(4n+3) { color: #2f8f5b; } #home h1 i:nth-child(4n) { color: #7a4aa0; }

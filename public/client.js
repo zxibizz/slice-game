@@ -46,7 +46,7 @@ const newSeed = () => (query.has('seed') ? Number(query.get('seed')) : Math.floo
 let mode = 'home', runMode = 'classic', game = null, playDrive = null, time = 0, overAt = 0, hinting = false;
 
 // ---------- screen ----------
-let c = null, back = null, fresh = true, room = null;   // room: the place for the home screen's picture
+let c = null, back = null, fresh = true;
 const view = createView();
 // Full density on phones (an iPhone is 3×): at the kit's default of 2× the edges came out soft next to the page's
 // text in Bounce and Fruit (the owner noticed both times). A phone too slow for it steps the resolution down for the
@@ -59,7 +59,6 @@ function resize() {
   view.layout(c, win, back);
   const f = view.field();
   if (game) game.resize(f.w, f.h);
-  room = null;
   fresh = true;
 }
 initShell({ resize });
@@ -124,7 +123,7 @@ loop((dt, now) => {
   }
   if (mode === 'pause' && !perf && !fresh) return;   // nothing moves: the last frame stays under the pause (redrawn after a resize)
   fresh = false;
-  if (mode === 'home') view.drawHome(c, time, (room ??= $('room').getBoundingClientRect()));
+  if (mode === 'home') view.drawHome(c, time, $('room').getBoundingClientRect());
   else view.draw(c, game, { time, dt: mode === 'pause' ? 0 : dt, hint: hinting && mode === 'play' });
   if (perf) perf.draw(c.ctx, c.W, c.H, c.dpr, `v${VERSION} ${c.dpr.toFixed(2)}x`);   // (the density: Quality may have lowered it)
   const work = performance.now() - t0;
@@ -160,6 +159,7 @@ document.addEventListener('pointermove', (e) => {
     take(e);
     return;
   }
+  if (e.pointerType === 'mouse' && !(e.buttons & 1)) { lift(e); return; }   // let go outside the window
   const list = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
   for (const ev of list.length ? list : [e]) {
     // (dt at most 0.05 s: after the finger stood still with no events, a flick is timed from about now)
@@ -204,7 +204,6 @@ function showHome() {
   mode = 'home';
   finger = null;
   show('home');
-  room = null;
   $('bestN').textContent = String(progress.best);
   view.clear();
   updateHome();
@@ -272,7 +271,7 @@ document.title = t('app.name');
   h.setAttribute('aria-label', name);
   h.replaceChildren(...['up', 'low'].map((half) => {
     const s = document.createElement('span');
-    s.className = half; s.ariaHidden = 'true';
+    s.className = half; s.setAttribute('aria-hidden', 'true');
     const w = document.createElement('span');
     w.append(...chars.map((ch) => { const l = document.createElement('i'); l.textContent = ch; return l; }));
     s.append(w);

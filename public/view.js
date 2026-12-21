@@ -22,7 +22,10 @@ const FONT = '900 40px system-ui, -apple-system, "Segoe UI", sans-serif';
 export function createView() {
   const v = { L: null, spr: {}, fx: { drops: [], splats: [], slashes: [], texts: [], booms: [], misses: [], smoke: [] }, trail: [], flash: 0 };
 
+  // Safari keeps the memory of a dropped canvas until its size is zero
+  const drop = (o) => { if (o instanceof HTMLCanvasElement) o.width = o.height = 0; else if (o && typeof o === 'object') Object.values(o).forEach(drop); };
   v.layout = (c, win, back) => {
+    drop(v.spr); drop(v.hero);
     const W = c.W, H = c.H, S = Math.min(W, H / 1.7), u = S / 390;   // u: pixels a unit of paper.js's backdrop
     v.L = { W, H, S, u: c.dpr, w: W / S, h: H / S, top: (win.insets?.t || 0) * c.dpr, pu: u };
     const spr = { whole: {}, half: {}, juice: {}, stain: {}, drop: {} };
@@ -53,7 +56,7 @@ export function createView() {
   v.field = () => (v.L ? { w: v.L.w, h: v.L.h } : { w: 1, h: 2 });
   // CSS px on the page → field units
   v.toWorld = (px, py) => ({ x: (px * v.L.u) / v.L.S, y: (v.L.H - py * v.L.u) / v.L.S });
-  v.clear = () => { for (const k of Object.keys(v.fx)) v.fx[k].length = 0; v.trail.length = 0; v.flash = 0; };
+  v.clear = () => { for (const k of Object.keys(v.fx)) v.fx[k].length = 0; v.trail.length = 0; v.flash = 0; drop(v.hero); v.hero = null; };
 
   // the finger's trail: field units with the time
   v.point = (x, y, time) => { v.trail.push({ x, y, t: time }); if (v.trail.length > 90) v.trail.shift(); };
@@ -305,33 +308,37 @@ export function createView() {
     if (k > 0.35 * u) {
       if (!v.hero || v.hero.k !== k) {
         const air = (draw, s, span) => { const img = P.sprite(draw, s, span); return { img, sh: P.castShadow(img, s), z: s }; };
-        const R0 = 64 / 40, whole = {}, half = {}, juice = {};
-        for (const kind of ORDER) { whole[kind] = air((g) => P.whole(g, kind), R0 * k, 66); half[kind] = air((g) => P.halfFruit(g, kind), R0 * k, 48); juice[kind] = P.sprite((g) => P.splash(g, P.mix(LOOKS[kind].juice, P.BACK, 0.35), 24, 2), 2.1 * k, 70); }
-        v.hero = { k, whole, half, juice, apple: air((g) => P.whole(g, 'apple'), 0.93 * k, 66) };
+        // (each painted when first shown: all at once is a visible hitch)
+        const lazy = (make) => { const got = {}; return { got, of: (kind) => (got[kind] ??= make(kind)) }; };
+        drop(v.hero);
+        v.hero = {
+          k, whole: lazy((kind) => air((g) => P.whole(g, kind), 1.6 * k, 66)), half: lazy((kind) => air((g) => P.halfFruit(g, kind), 1.6 * k, 48)),
+          juice: lazy((kind) => P.sprite((g) => P.splash(g, P.mix(LOOKS[kind].juice, P.BACK, 0.35), 24, 2), 2.1 * k, 70)), apple: air((g) => P.whole(g, 'apple'), 0.93 * k, 66),
+        };
       }
       const h = v.hero, bob = (i) => Math.sin(time * 1.3 + i * 1.9);
       const around = (p, x, y, rot, i, s = 1) => piece(ctx, p, cx + x * k, cy + (y + bob(i) * 4) * k, rot + bob(i + 1) * 0.06, s);
-      const pair = (kind, x, y, rot, r, i) => { const s = r / 64, d = r * 0.3; around(h.half[kind], x + Math.sin(rot) * d, y - Math.cos(rot) * d, rot - 0.16, i, s); around(h.half[kind], x - Math.sin(rot) * d, y + Math.cos(rot) * d, rot + Math.PI + 0.16, i, s); };
+      const pair = (kind, x, y, rot, r, i) => { const s = r / 64, d = r * 0.3; around(h.half.of(kind), x + Math.sin(rot) * d, y - Math.cos(rot) * d, rot - 0.16, i, s); around(h.half.of(kind), x - Math.sin(rot) * d, y + Math.cos(rot) * d, rot + Math.PI + 0.16, i, s); };
       const n = Math.floor(time / ACT + 0.4), t = time + 0.4 * ACT - n * ACT, kind = ORDER[n % ORDER.length], out = clamp((t - ACT + 0.3) / 0.3, 0, 1);   // (the first picture is a cut fruit)
       const a = -0.42, cs = Math.cos(a), sn = Math.sin(a);
       if (t > CUT) {
         ctx.globalAlpha = 1 - out;
-        put(ctx, h.juice[kind], cx, cy, 0.2, 0.6 + 0.4 * Math.min(1, (t - CUT) / 0.1));
+        put(ctx, h.juice.of(kind), cx, cy, 0.2, 0.6 + 0.4 * Math.min(1, (t - CUT) / 0.1));
         ctx.globalAlpha = 1;
       }
       pair(kind === 'orange' ? 'melon' : 'orange', -138, -8, -0.6, 36, 1);
       pair(kind === 'kiwi' ? 'plum' : 'kiwi', 140, -52, 0.3, 32, 2);
-      around(h.apple, 134, 62, 0.3, 3); around(h.whole.lemon, -118, 84, -0.5, 4, 0.52);
+      around(h.apple, 134, 62, 0.3, 3); around(h.whole.of('lemon'), -118, 84, -0.5, 4, 0.52);
       const sw = clamp((t - CUT + 0.1) / 0.16, 0, 1), gone = clamp((t - CUT - 0.25) / 0.35, 0, 1);
       if (sw > 0 && gone < 1) {
         const line = [];
         for (let i = 0; i <= 24; i++) { const q = (-1 + (2 * sw * i) / 24) * 150 * k; line.push([cx + cs * q, cy + sn * q - Math.cos(q / (100 * k)) * 6 * k]); }
         slit(ctx, line, 1 - gone);
       }
-      if (t < CUT) { const s = Math.min(1, t / 0.3); piece(ctx, h.whole[kind], cx, cy + bob(0) * 3 * k, 0.1 + bob(5) * 0.08, s * (1 + 0.25 * Math.sin(s * Math.PI))); }
+      if (t < CUT) { const s = Math.min(1, t / 0.3); piece(ctx, h.whole.of(kind), cx, cy + bob(0) * 3 * k, 0.1 + bob(5) * 0.08, s * (1 + 0.25 * Math.sin(s * Math.PI))); }
       else {
         const q = 1 - (1 - Math.min(1, (t - CUT) / 0.4)) ** 3, d = (4 + 22 * q) * k, s = 1 - out, y = cy + bob(0) * 3 * k * q;
-        if (s > 0) { piece(ctx, h.half[kind], cx + sn * d, y - cs * d, a - 0.16 * q, s); piece(ctx, h.half[kind], cx - sn * d, y + cs * d, a + Math.PI + 0.16 * q, s); }
+        if (s > 0) { piece(ctx, h.half.of(kind), cx + sn * d, y - cs * d, a - 0.16 * q, s); piece(ctx, h.half.of(kind), cx - sn * d, y + cs * d, a + Math.PI + 0.16 * q, s); }
       }
     }
     // those behind the waves

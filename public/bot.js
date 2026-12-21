@@ -1,4 +1,4 @@
-// A player for the tests, the home screen's demo and ?bot: it moves a finger the way a person would — waits a moment
+// A player for the tests and ?bot: it moves a finger the way a person would — waits a moment
 // after a throw, then swipes through a fruit (through two or three when they are close), keeps away from bombs, and
 // rests a little between swipes. `skill` — the share of fruit it means to cut (the rest it lets fall); `clumsy` — the
 // chance it swipes through a bomb anyway; `react` — seconds of real time before it goes for a fresh fruit; `rest` —

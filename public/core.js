@@ -38,7 +38,7 @@ export const BOMB_AFTER = 22;      // s of game time before the first bomb (and 
 export const BOMB_CUTS = 12;
 export const HALF_PUSH = 0.32;     // units per s the halves fly apart
 
-// a small seeded random source (tests and the demo replay the same runs)
+// a small seeded random source (tests replay the same runs)
 export function rng(seed) {
   let a = seed >>> 0 || 1;
   return () => {
