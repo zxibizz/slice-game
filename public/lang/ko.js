@@ -6,6 +6,6 @@ export default {
   "a11y.score": "점수",
   "a11y.best": "최고 기록",
   "a11y.misses": "놓친 과일",
-  "calm": "느긋하게",
+  "calm": "폭탄 없이",
   "record": "새 기록!",
 };

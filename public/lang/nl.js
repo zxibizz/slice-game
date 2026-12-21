@@ -6,6 +6,6 @@ export default {
   "a11y.score": "Punten",
   "a11y.best": "Record",
   "a11y.misses": "Gemist",
-  "calm": "Rustig",
+  "calm": "Zonder bommen",
   "record": "Nieuw record!",
 };

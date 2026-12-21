@@ -6,6 +6,6 @@ export default {
   "a11y.score": "Pontos",
   "a11y.best": "Recorde",
   "a11y.misses": "Erros",
-  "calm": "Tranquilo",
+  "calm": "Sem bombas",
   "record": "Novo recorde!",
 };

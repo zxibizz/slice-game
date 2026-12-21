@@ -6,6 +6,6 @@ export default {
   "a11y.score": "得分",
   "a11y.best": "最高分",
   "a11y.misses": "漏掉",
-  "calm": "轻松",
+  "calm": "没有炸弹",
   "record": "新纪录！",
 };

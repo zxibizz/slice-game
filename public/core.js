@@ -7,8 +7,9 @@
 // - Time runs slower at the start of a run (TIME0 of real time) and speeds up to full over RAMP seconds: with few
 //   fruit at a time and no bombs for the first BOMB_AFTER seconds, a child of five gets going.
 // - A blade is a segment the finger went along in one frame. It cuts what it crosses as long as it really moves, slowly
-//   too: a small child leads a held finger across the screen in seconds (a finger resting where a fruit flies by does
-//   not cut it); it is generous: a touch of the edge cuts.
+//   too: a small child leads a held finger across the screen in seconds; it is generous: a touch of the edge cuts.
+// - A held finger that stands still cuts too (`hold`): the fruit that flies onto it. A bomb that does is let by: only a
+//   moving finger sets one off.
 // - Every cut fruit scores 1. Fruit cut in one stroke (finger down to up, or no cut for COMBO_GAP) are a combo when
 //   there are COMBO_MIN or more: n more points.
 // - Classic: a fruit that falls back out uncut is a miss; LIVES misses end the run; a bomb touched ends it at once.
@@ -254,6 +255,21 @@ export class Game {
         return cut;
       }
       this.cutFruit(f, ux, uy);
+      cut++;
+    }
+    return cut;
+  }
+  // the finger is held at (x, y), moving or not: cuts the fruit flying over it; returns how many
+  hold(x, y) {
+    if (this.over) return 0;
+    let cut = 0;
+    for (let i = this.things.length - 1; i >= 0; i--) {
+      const f = this.things[i];
+      if (f.bomb || Math.hypot(f.x - x, f.y - y) > f.r * 1.08) continue;
+      if (!this.stroke) this.strokeStart();
+      this.things.splice(i, 1);
+      const v = Math.hypot(f.vx, f.vy);   // the fruit runs onto the blade: the cut goes along its flight
+      if (v > 1e-6) this.cutFruit(f, -f.vx / v, -f.vy / v); else this.cutFruit(f, 1, 0);
       cut++;
     }
     return cut;

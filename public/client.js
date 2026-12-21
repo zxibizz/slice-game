@@ -4,8 +4,8 @@
 // One finger: the blade is wherever it goes while it touches the field. Every move (all the coalesced points of a
 // pointer move, not one a frame: a quick swipe on a 120 Hz screen gives several) is a blade segment for the rules and
 // a point of the trail. One finger at a time is the blade: a new touch takes over, and any finger still held gets it
-// back by moving once the blade stands still (a palm resting on the screen, a second finger that came and went, a
-// pause) — a held finger never goes dead.
+// back by moving once the blade stands still, or at once when the blade is lifted (a palm resting on the screen, a
+// second finger that came and went, a pause) — a held finger never goes dead. Standing still it cuts what flies onto it.
 // Two ways to play: the classic run (misses and bombs end it, the record is kept) and the calm one for a small child
 // (no bombs, nothing lost, gentle all the way; it goes on until the pause). A run is short: leaving the page pauses it.
 import { IN_HUB } from './lang.js';   // first: it puts the words into the page
@@ -32,7 +32,7 @@ addIcons({
 const SET_KEY = 'slice.settings', SAVE_KEY = 'slice.save';
 const settings = loadSettings(SET_KEY, { vol: 0.7, music: 0.4, haptic: true });
 // best: the record of the classic run; runs: runs played (the swipe hint shows in the first ones until a cut)
-const progress = { best: 0, runs: 0, ...load(SAVE_KEY, 1, {}) };
+const progress = { best: 0, runs: 0, calm: false, ...load(SAVE_KEY, 1, {}) };
 const saveSettings = () => save(SET_KEY, settings);
 const saveProgress = () => save(SAVE_KEY, progress);
 initAudio(settings);
@@ -116,6 +116,8 @@ loop((dt, now) => {
     if (mode === 'play') {
       if (bot) botFinger(playDrive, game, dt);
       game.advance(dt);
+      if (!finger && held.size) take([...held.values()].pop());
+      if (finger) game.hold(finger.x, finger.y);
     } else game.advance(dt);
     events(game);
     hud();
@@ -137,6 +139,7 @@ const FLICK = 0.7;     // units per s: one step this quick is a swipe by itself
 const LOOK = 0.1;      // s: a slower finger is judged by how far it got in this time (a trembling one gets nowhere)
 const IDLE = 0.12;     // s with no cutting move: another held finger that moves is the blade then
 let finger = null;     // { id, x, y, at, movedAt, swishAt, run, past: [{ x, y, at }] }
+const held = new Map();   // every finger on the field: pointerId → its last event
 const onControl = (e) => e.target.closest?.('button, a, .screen');
 function take(e) {
   if (finger) { view.lift(); game.strokeEnd(); }
@@ -148,10 +151,15 @@ function take(e) {
 // (the canvases take no touches themselves, see index.html: one made anew under a held finger would take the rest of
 // that touch with it on iOS)
 document.addEventListener('pointerdown', (e) => {
+  if (e.isPrimary) held.clear();   // the first finger down: none can be left from before
   if (mode !== 'play' || onControl(e) || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  held.set(e.pointerId, e);
   take(e);
 });
 document.addEventListener('pointermove', (e) => {
+  if (held.has(e.pointerId)) {
+    if (e.pointerType === 'mouse' && !(e.buttons & 1)) held.delete(e.pointerId); else held.set(e.pointerId, e);
+  }
   if (mode !== 'play') return;
   if (!finger || e.pointerId !== finger.id) {
     // a finger held since before: the blade is free, or stands still under another one
@@ -178,6 +186,7 @@ document.addEventListener('pointermove', (e) => {
   }
 });
 function lift(e) {
+  held.delete(e.pointerId);
   if (!finger || e.pointerId !== finger.id) return;
   finger = null;
   view.lift();
@@ -191,7 +200,7 @@ document.addEventListener('keydown', (e) => {
   else if (e.code === 'Space' || e.code === 'Enter') {
     if (document.activeElement?.tagName === 'BUTTON' || document.activeElement?.tagName === 'A') return;   // the button takes it
     e.preventDefault();
-    if (mode === 'home') start('classic');
+    if (mode === 'home') start(homeMode());
     else if (mode === 'pause') resume();
     else if (mode === 'over' && !$('over').hidden) start(runMode);
   }
@@ -241,8 +250,11 @@ function pause() {
 }
 function resume() { mode = 'play'; show(null); }
 
-on('btnPlay', () => start('classic'));
-on('btnCalm', () => start('calm'));
+const homeMode = () => (progress.calm ? 'calm' : 'classic');
+const showCalm = () => $('btnCalm').setAttribute('aria-checked', String(!!progress.calm));
+showCalm();
+on('btnPlay', () => start(homeMode()));
+on('btnCalm', () => { progress.calm = !progress.calm; saveProgress(); showCalm(); });   // a switch: the play button starts the run
 on('btnPause', pause);
 on('btnResume', resume);
 on('btnHome', () => { finish(); showHome(); });
@@ -259,6 +271,9 @@ initNav({ inside: () => mode !== 'home' || anySheetOpen(), back: () => { if (clo
 on('btnSet', () => sets.open());
 on('btnPauseSet', () => sets.open());
 // leaving the page pauses the run
+// (a finger lifted while the page is away may never be told of)
+document.addEventListener('visibilitychange', () => { if (document.hidden) held.clear(); });
+addEventListener('blur', () => held.clear());
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play' && !bot) pause(); });
 addEventListener('pagehide', () => saveProgress());
 initUpdate({ button: $('btnUpdate'), idle: () => mode === 'home' && !anySheetOpen() });

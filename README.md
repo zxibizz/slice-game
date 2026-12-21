@@ -2,14 +2,15 @@
 
 Swipe to slice the fruit: no ads, works offline.
 
-A slicing game for the family. Fruit are thrown up from below the screen; a finger swiped across one cuts it in two.
+A slicing game for the family. Fruit are thrown up from below the screen; a finger swiped across one cuts it in two,
+and so does a held finger a fruit flies onto.
 Everything is cut out of coloured paper, the finger cuts a slit in the backdrop, juice splashes and pales on the
 wall. Three or more fruit cut in one swipe are a combo, worth that many more points. Now and then a bomb comes up
 with them: touching it ends the run. Three fruit let fall end it too (every 30 cut take one miss back). The record is
 kept on the device.
 
 For a child of five too: a run starts slow (time runs at 0.78 and speeds up over a minute), one fruit at a time, no
-bombs for the first twenty seconds or so; a hint finger shows in the first runs. The calm mode (the leaf button) has
+bombs for the first twenty seconds or so; a hint finger shows in the first runs. The calm mode (the "No bombs" switch on the home screen) has
 no bombs and loses nothing: fruit come gently until the pause. A classic run lasts a minute or two.
 
 ## Layout

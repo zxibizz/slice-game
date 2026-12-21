@@ -6,6 +6,6 @@ export default {
   "a11y.score": "Очки",
   "a11y.best": "Рекорд",
   "a11y.misses": "Промахи",
-  "calm": "Спокойно",
+  "calm": "Без бомб",
   "record": "Новый рекорд!",
 };

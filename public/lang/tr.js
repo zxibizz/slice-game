@@ -6,6 +6,6 @@ export default {
   "a11y.score": "Puan",
   "a11y.best": "Rekor",
   "a11y.misses": "Kaçanlar",
-  "calm": "Sakin",
+  "calm": "Bombasız",
   "record": "Yeni rekor!",
 };

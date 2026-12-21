@@ -68,6 +68,24 @@ test('a blade must move fast enough, and a touch of the edge is enough', () => {
   assert.equal(g.blade(0.3, 1 + f.r * 1.05, 0.7, 1 + f.r * 1.05, 0.05), 1, 'the edge');
 });
 
+test('a finger held still cuts the fruit that flies onto it, not one that passes by, and lets a bomb by', () => {
+  const g = new Game(1, { w: W, h: H });
+  still(g);
+  g.spawn('apple', { x: 0.5, y: 0.6, vx: 0, vy: 2 });
+  g.spawn('kiwi', { x: 0.9, y: 0.6, vx: 0, vy: 2 });
+  put(g, 'bomb', 0.5, 1, true);
+  g.strokeStart();
+  assert.equal(g.hold(0.5, 1), 0, 'not there yet');
+  let cut = 0;
+  for (let i = 0; i < 20; i++) { g.advance(1 / 60); cut += g.hold(0.5, 1); }
+  assert.equal(cut, 1);
+  assert.equal(g.score, 1);
+  assert.equal(g.halves.length, 2);
+  assert.ok(!g.over && g.things.some((f) => f.bomb) && g.things.some((f) => f.kind === 'kiwi'));
+  const e = g.events.find((x) => x.type === 'cut');
+  assert.ok(Math.abs(Math.abs(e.angle) - Math.PI / 2) < 0.01, 'cut along its flight');
+});
+
 test('a swipe through a fruit and then a bomb cuts the fruit; through the bomb first, not', () => {
   const g = new Game(1, { w: W, h: H });
   still(g);

@@ -2,7 +2,7 @@
 
 - the home screen with its picture; play starts a classic run with the swipe hint (a first visit);
 - a swipe of a finger across a fruit cuts it in the swipe itself (before the finger lifts): halves, juice, stains,
-  a point; a slow drag cuts too, a trembling finger does not; a swipe through three is a combo; a touch on the pause button cuts nothing;
+  a point; a slow drag cuts too, and so does a finger held still under a fruit (a bomb is let by); a swipe through three is a combo; a touch on the pause button cuts nothing;
 - a held finger never goes dead: after a pause, after a second finger, with the canvas made anew under it;
 - a fruit let fall is a miss (a red cross in the top bar); a bomb touched ends the run: the card with the points and
   the record comes up, the record is saved; again starts a new run;
@@ -79,18 +79,23 @@ def main():
         touch('touchEnd')
         page.wait_for_timeout(150)
         c.ok(page.evaluate('__slice.view.fx.splats.length') >= 1 and page.evaluate('__slice.view.fx.drops.length') > 5, 'juice: drops in the air and a stain on the wall')
-        # a slow drag cuts too; a finger trembling in place under a fruit does not
-        page.evaluate(STAGE, [['lemon', 0.5, 1.2]])
+        # a finger held still cuts the fruit that comes onto it, and lets a bomb by; a slow drag cuts too
+        page.evaluate(STAGE, [])
         x, y = page.evaluate(PX, [0.5, 1.2])
         touch('touchStart', x, y)
+        page.wait_for_timeout(300)
+        page.evaluate(STAGE, [['lemon', 0.5, 1.2]])
+        page.wait_for_timeout(150)
+        c.ok(page.evaluate('__slice.game.score') == 2, 'a finger held still cuts the fruit that comes onto it')
+        page.evaluate(STAGE, [['bomb', 0.5, 1.2]])
         for i in range(30):
             page.wait_for_timeout(15)
             touch('touchMove', x + i % 2, y)
         touch('touchEnd')
-        c.ok(page.evaluate('__slice.game.score') == 1, 'a finger held in place cuts nothing')
+        c.ok(page.evaluate('__slice.game.score') == 2 and not page.evaluate('__slice.game.over'), 'a finger trembling in place lets a bomb by')
         page.evaluate(STAGE, [['apple', 0.5, 1.2]])
         swipe([0.3, 1.2], [0.7, 1.2], steps=20, gap=60)
-        c.ok(page.evaluate('__slice.game.score') == 2, 'a slow drag across a fruit cuts it')
+        c.ok(page.evaluate('__slice.game.score') == 3, 'a slow drag across a fruit cuts it')
         # a held finger stays the blade whatever comes between (the touch goes on: no new touchstart)
         page.evaluate('__slice.game.score = 1')
         held = '''(what) => { const at = (type, id, x, y) => document.body.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', clientX: x, clientY: y, buttons: type === 'pointerup' ? 0 : 1, bubbles: true }));
@@ -146,6 +151,10 @@ def main():
         page.click('#btnPause')
         page.click('#btnHome')
         page.click('#btnCalm')
+        page.wait_for_timeout(300)
+        c.ok(page.evaluate('__slice.mode') == 'home' and page.get_attribute('#btnCalm', 'aria-checked') == 'true', 'the "No bombs" switch only switches, no run starts')
+        page.screenshot(path=str(OUT / 'home-calm.png'))
+        page.click('#btnPlay')
         page.wait_for_function('__slice.mode === "play"')
         c.ok(page.evaluate('__slice.game.mode') == 'calm' and page.evaluate("getComputedStyle(document.getElementById('lives')).visibility") == 'hidden', 'calm: a run with no crosses in the bar')
         page.evaluate('(() => { const g = __slice.game; for (let i = 0; i < 4; i++) g.spawn("apple", { x: 0.2 + i * 0.2, y: 0.1, vx: 0, vy: -0.5 }); })()')

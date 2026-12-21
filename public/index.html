@@ -37,7 +37,11 @@
   #home .row { margin-top: 6px; }
   #room { flex: 1; align-self: stretch; min-height: 0; margin: 8px 0; }
   #home .cta { margin: 0 auto 18px; }
-  #home .calm { display: inline-flex; align-items: center; gap: 8px; height: 50px; padding: 0 22px 0 16px; border-radius: 25px; font-size: 20px; font-weight: 800; }
+  #home .calm { display: inline-flex; align-items: center; gap: 8px; height: 50px; padding: 0 12px 0 16px; border-radius: 25px; font-size: 20px; font-weight: 800; }
+  #home .calm .knob { position: relative; width: 50px; height: 30px; margin-left: 6px; border-radius: 15px; background: #b9c6c8; transition: background .15s; }
+  #home .calm .knob::after { content: ''; position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fffdf6; box-shadow: 0 1px 3px rgba(22, 48, 58, .4); transition: translate .15s; }
+  #home .calm[aria-checked="true"] .knob { background: #3f9a4f; }
+  #home .calm[aria-checked="true"] .knob::after { translate: 20px 0; }
   #home .calm svg { font-size: 26px; color: #3f9a4f; }
   #home .under { margin: 0 0 max(12vh, 88px); }
   @media (max-height: 520px) { #home h1 { margin-top: -40px; } #home .cta { margin-bottom: 10px; } #home .under { margin-bottom: 1vh; } }
@@ -84,7 +88,7 @@
   </div>
   <div id="room"></div>
   <button class="cta" id="btnPlay" data-t-aria="kit.play"><svg><use href="#i-play"/></svg></button>
-  <button class="pill calm" id="btnCalm"><svg><use href="#i-leaf"/></svg><span data-t="calm">Calm</span></button>
+  <button class="pill calm" id="btnCalm" role="switch" aria-checked="false"><svg><use href="#i-leaf"/></svg><span data-t="calm">No bombs</span><i class="knob"></i></button>
   <div class="row under"></div>
 </main>
 

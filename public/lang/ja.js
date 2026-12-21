@@ -6,6 +6,6 @@ export default {
   "a11y.score": "ポイント",
   "a11y.best": "ベスト",
   "a11y.misses": "ミス",
-  "calm": "のんびり",
+  "calm": "爆弾なし",
   "record": "新記録！",
 };
